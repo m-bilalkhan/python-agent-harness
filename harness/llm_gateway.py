@@ -1,0 +1,42 @@
+import os
+from dotenv import load_dotenv
+from openai import AsyncOpenAI, APIError, APIConnectionError, APITimeoutError, RateLimitError
+
+load_dotenv()
+
+providers = [
+  ("https://api.groq.com/openai/v1", "openai/gpt-oss-20b", os.environ.get("GROQ_API_KEY")),
+  ("https://api.groq.com/openai/v1", "llama-3.1-8b-instant", os.environ.get("GROQ_API_KEY")),
+  ("https://openrouter.ai/api/v1", "nvidia/nemotron-3.5-lightning:free", os.environ.get("OPEN_ROUTER_KEY")),
+]
+
+_clients = {}
+
+for url, model, key in providers:
+    if key:
+        _clients[url] = AsyncOpenAI(
+            base_url=url,
+            api_key=key,
+            timeout=30,
+            max_retries=2
+        )
+
+async def llm_call(messages: list[str], system_message: str, tools=None):
+    errors = []
+    for url, model, key in providers:
+        if not key:
+            errors.append(f"{model}: missing key")
+            continue
+        try:
+            kwargs = {"model": model, "instructions": system_message, "input": messages}
+            if tools:
+                kwargs["tools"] = tools
+            return await _clients[url].responses.create(**kwargs)
+        except (RateLimitError, APITimeoutError, APIConnectionError, APIError) as e:
+            errors.append(f"{model}: {type(e).__name__}")
+            print(e)
+    raise RuntimeError("All providers failed: " + "; ".join(errors))
+
+# print(response.usage.completion_tokens)
+#         print(response.usage.prompt_tokens)
+#         print(response.usage.total_tokens)

@@ -1,0 +1,2 @@
+max_turns = 20
+allowed_tools = ["list_files", "read_file", "write_file", "append_file", "save_memory"]
