@@ -32,7 +32,7 @@ async def llm_call(messages: list[str], system_message: str, tools=None):
             if tools:
                 kwargs["tools"] = tools
             return await _clients[url].responses.create(**kwargs)
-        except (RateLimitError, APITimeoutError, APIConnectionError, APIError) as e:
+        except (RateLimitError, APITimeoutError, APIConnectionError) as e:
             errors.append(f"{model}: {type(e).__name__}")
             print(e)
     raise RuntimeError("All providers failed: " + "; ".join(errors))

@@ -1,2 +1,28 @@
 max_turns = 20
-allowed_tools = ["list_files", "read_file", "write_file", "append_file", "save_memory"]
+allowed_tools = [
+    "list_files", "read_file", "write_file", "append_file",
+    "save_memory",
+    "tavily_search", "tavily_extract",
+]
+
+[risk]
+list_files = "read_only"
+read_file = "read_only"
+write_file = "writes"
+append_file = "writes"
+delete_file = "destructive"
+save_memory = "writes"
+tavily_search = "read_only"
+tavily_extract = "read_only"
+
+[[mcp_servers]]
+name = "files"
+command = "python"
+args = ["tools/mcp_server.py"]
+
+[[mcp_servers]]
+name = "tavily"
+command = "npx"
+args = ["-y", "tavily-mcp@0.2.22"]
+env = ["TAVILY_API_KEY"]
+fixed_args = { tavily_search = { max_results = 5 } }

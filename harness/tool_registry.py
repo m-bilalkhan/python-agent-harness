@@ -16,17 +16,14 @@ class ToolCard:
     risk: Risk
     handler: Callable
 
-RISK = {
-    "list_files": Risk.READ_ONLY, "read_file": Risk.READ_ONLY,
-    "tavily_search": Risk.READ_ONLY,
-    "write_file": Risk.WRITES, "save_memory": Risk.WRITES,
-    "append_file": Risk.WRITES,
-    "delete_file": Risk.DESTRUCTIVE,
-}
 
 class ToolRegistry:
-    def __init__(self):
+    def __init__(self, risk: dict[str, Risk]):
         self._cards: dict[str, ToolCard] = {}
+        self._risk = risk
+
+    def names(self) -> set[str]:
+        return set(self._cards)
 
     # Job 1: collect tools
     def register_mcp(self, client):
@@ -38,12 +35,13 @@ class ToolRegistry:
                 name=tool.name,
                 description=tool.description or "",
                 input_schema=tool.input_schema,
-                risk=RISK.get(tool.name, Risk.DESTRUCTIVE),
+                risk=self._risk.get(tool.name, Risk.DESTRUCTIVE),
                 handler=handler,
             ))
 
     def register_local(self, func: Callable, input_schema: dict):
         name = func.__name__
+        risk=self._risk.get(name, Risk.DESTRUCTIVE),  
 
         async def handler(args):
             try:
@@ -55,7 +53,7 @@ class ToolRegistry:
             name=name,
             description=func.__doc__ or "",
             input_schema=input_schema,
-            risk=RISK.get(name, Risk.DESTRUCTIVE),
+            risk=risk,
             handler=handler,
         ))
 
