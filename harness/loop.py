@@ -24,7 +24,6 @@ async def run(message: str, system_prompt: str, registry: ToolRegistry, tracer: 
             start = time.perf_counter()
             try:
                 response = await llm_gateway.llm_call(messages=messages, system_message=system_prompt, tools=registry.to_api_format(allowed_tools))
-                print(response.output)
             except Exception as e:
                 tracer.model_call(step=turn, tokens_in=0, tokens_out=0,duration_ms=elapsed_ms(start), decision="error", error=f"{type(e).__name__}: {e}")
                 raise

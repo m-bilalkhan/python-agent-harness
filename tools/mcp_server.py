@@ -53,11 +53,5 @@ def append_file(file_name: str, content: str) -> str:
         f.write(content + "\n")
     return f"Added to '{file_name}'."
 
-# def save_memory(fact: str) -> str:
-#     """Append a fact to the long term memory."""
-#     with open(memory_file, "a", encoding="utf-8") as f:
-#       f.write(fact + "\n")
-#     return f"Fact saved to memory: {fact}"
-
 if __name__ == "__main__":
     mcp.run()
