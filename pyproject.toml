@@ -1,7 +1,7 @@
 [project]
-name = "harness"
+name = "python-agent-harness"
 version = "0.1.0"
-description = "Add your description here"
+description = "Python agent harness (tool-calling loop, MCP tools, human approval, context trimming, memory, tracing), shown through a web research agent that writes cited reports."
 readme = "README.md"
 authors = [
     { name = "m-bilalkhan", email = "bilalkhan.192003@gmail.com" }
