@@ -41,7 +41,7 @@ class ToolRegistry:
 
     def register_local(self, func: Callable, input_schema: dict):
         name = func.__name__
-        risk=self._risk.get(name, Risk.DESTRUCTIVE),  
+        risk=self._risk.get(name, Risk.DESTRUCTIVE)
 
         async def handler(args):
             try:

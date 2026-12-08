@@ -47,6 +47,11 @@ async def main():
 
     risk = {name: Risk(level) for name, level in config.get("risk", {}).items()}
 
+    ## Make sure the notes.md doesn't exists in the workspace
+    file_path = Path(__file__).resolve() / "harness" / "workspace" / "notes.md"
+    if file_path.exists():
+        file_path.unlink()
+
     async with MCPClient() as mcp:
         await connect_servers(mcp, config["mcp_servers"])
 

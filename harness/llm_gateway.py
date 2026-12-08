@@ -1,4 +1,5 @@
 import os
+import sys
 from dotenv import load_dotenv
 from openai import AsyncOpenAI, APIError, APIConnectionError, APITimeoutError, RateLimitError
 
@@ -31,10 +32,11 @@ async def llm_call(messages: list[str], system_message: str, tools=None):
             kwargs = {"model": model, "instructions": system_message, "input": messages}
             if tools:
                 kwargs["tools"] = tools
-            return await _clients[url].responses.create(**kwargs)
+            response = await _clients[url].responses.create(**kwargs)
+            return response, errors
         except (RateLimitError, APITimeoutError, APIConnectionError) as e:
-            errors.append(f"{model}: {type(e).__name__}")
-            print(e)
+            errors.append(f"{model}: {type(e).__name__}: {e}")
+            print(f"[llm] {model} failed ({type(e).__name__}), trying next provider", file=sys.stderr)
     raise RuntimeError("All providers failed: " + "; ".join(errors))
 
 # print(response.usage.completion_tokens)

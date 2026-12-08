@@ -30,8 +30,8 @@ class Tracer:
     def __init__(self, traces_dir: str | Path | None = None):
         if traces_dir is None:
             traces_dir = Path(__file__).resolve().parent.parent / "traces"
-            self.dir = Path(traces_dir)
-            self.dir.mkdir(parents=True, exist_ok=True)
+        self.dir = Path(traces_dir)
+        self.dir.mkdir(parents=True, exist_ok=True)
 
         self.run_id = _new_run_id()
         self.path = self.dir / f"{self.run_id}.jsonl"
@@ -48,6 +48,8 @@ class Tracer:
         self.approvals_granted = 0
         self.approvals_denied = 0
 
+        self.fallbacks = 0
+
     def run_start(self, question: str, model) -> None:
         self._write("run_start", question=question, model=model)
 
@@ -61,6 +63,7 @@ class Tracer:
         model: str | None = None,
         tool_names: list[str] | None = None,
         error: str | None = None,
+        fallbacks: list[str] | None = None,
     ) -> None:
         tokens_in = tokens_in or 0
         tokens_out = tokens_out or 0
@@ -79,6 +82,11 @@ class Tracer:
         }
         if tool_names:
             event["tool_names"] = tool_names
+
+        if fallbacks:
+            self.fallbacks += 1
+            event["fallbacks"] = [shorten(f, 200) for f in fallbacks]
+
         if error:
             event["error"] = shorten(error)
         self._write("model_call", **event)
@@ -136,6 +144,7 @@ class Tracer:
             tool_errors=self.tool_errors,
             approvals_granted=self.approvals_granted,
             approvals_denied=self.approvals_denied,
+            fallbacks=self.fallbacks,
         )
 
     def _write(self, event_type: str, **fields) -> None:

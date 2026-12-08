@@ -4,6 +4,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 mcp = MCPServer("harness-demo")
 WORKSPACE_DIR = Path(__file__).resolve().parent.parent /"workspace"
+WORKSPACE_DIR.mkdir(exist_ok=True)
 # memory_file = "MEMORY.md"
 
 def safe_path(file_name: str) -> Path:

@@ -23,13 +23,14 @@ async def run(message: str, system_prompt: str, registry: ToolRegistry, tracer: 
                 tracer.context_trim(step=turn, **trim)
             start = time.perf_counter()
             try:
-                response = await llm_gateway.llm_call(messages=messages, system_message=system_prompt, tools=registry.to_api_format(allowed_tools))
+                response, fallbacks = await llm_gateway.llm_call(messages=messages, system_message=system_prompt, tools=registry.to_api_format(allowed_tools))
             except Exception as e:
                 tracer.model_call(step=turn, tokens_in=0, tokens_out=0,duration_ms=elapsed_ms(start), decision="error", error=f"{type(e).__name__}: {e}")
                 raise
 
             function_calls = [item for item in response.output if item.type == "function_call"]
             usage = response.usage
+            
             tracer.model_call(
                 step=turn,
                 tokens_in=getattr(usage, "input_tokens", 0),
@@ -38,6 +39,7 @@ async def run(message: str, system_prompt: str, registry: ToolRegistry, tracer: 
                 decision="tool_calls" if function_calls else "final_answer",
                 model=response.model,
                 tool_names=[c.name for c in function_calls],
+                fallbacks=fallbacks,
             )
 
             if not function_calls:
