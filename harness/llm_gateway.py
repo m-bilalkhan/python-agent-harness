@@ -1,14 +1,14 @@
 import os
 import sys
 from dotenv import load_dotenv
-from openai import AsyncOpenAI, APIError, APIConnectionError, APITimeoutError, RateLimitError
+from openai import AsyncOpenAI, BadRequestError, APIConnectionError, APITimeoutError, RateLimitError, APIStatusError
 
 load_dotenv()
 
 providers = [
   ("https://api.groq.com/openai/v1", "openai/gpt-oss-20b", os.environ.get("GROQ_API_KEY")),
-  ("https://api.groq.com/openai/v1", "llama-3.1-8b-instant", os.environ.get("GROQ_API_KEY")),
   ("https://openrouter.ai/api/v1", "nvidia/nemotron-3.5-lightning:free", os.environ.get("OPEN_ROUTER_KEY")),
+  ("https://api.groq.com/openai/v1", "qwen/qwen3.8-27b", os.environ.get("GROQ_API_KEY")),
 ]
 
 _clients = {}
@@ -28,15 +28,29 @@ async def llm_call(messages: list[str], system_message: str, tools=None):
         if not key:
             errors.append(f"{model}: missing key")
             continue
-        try:
-            kwargs = {"model": model, "instructions": system_message, "input": messages}
-            if tools:
-                kwargs["tools"] = tools
-            response = await _clients[url].responses.create(**kwargs)
-            return response, errors
-        except (RateLimitError, APITimeoutError, APIConnectionError) as e:
-            errors.append(f"{model}: {type(e).__name__}: {e}")
-            print(f"[llm] {model} failed ({type(e).__name__}), trying next provider", file=sys.stderr)
+
+        for attempt in range(2):
+            try:
+                kwargs = {"model": model, "instructions": system_message, "input": messages}
+                if tools:
+                    kwargs["tools"] = tools
+                response = await _clients[url].responses.create(**kwargs)
+                return response, errors
+            except BadRequestError as e:
+                body = e.body if isinstance(e.body, dict) else {}
+                if body.get("code") != "tool_use_failed":
+                    raise
+                errors.append(f"{model}: bad tool call: {body.get('failed_generation')}")
+                print(f"[llm] {model} bad tool call, retrying: {body.get('failed_generation')}", file=sys.stderr)
+            except (RateLimitError, APITimeoutError, APIConnectionError) as e:
+                errors.append(f"{model}: {type(e).__name__}: {e}")
+                print(f"[llm] {model} failed ({type(e).__name__}), trying next provider", file=sys.stderr)
+            except APIStatusError as e:
+                if e.status_code != 413:
+                    raise
+                errors.append(f"{model}: request too large")
+                print(f"[llm] {model} request too large, trying next provider", file=sys.stderr)
+                break
     raise RuntimeError("All providers failed: " + "; ".join(errors))
 
 # print(response.usage.completion_tokens)
