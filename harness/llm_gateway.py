@@ -7,8 +7,7 @@ load_dotenv()
 
 providers = [
   ("https://api.groq.com/openai/v1", "openai/gpt-oss-20b", os.environ.get("GROQ_API_KEY")),
-  ("https://openrouter.ai/api/v1", "nvidia/nemotron-3.5-lightning:free", os.environ.get("OPEN_ROUTER_KEY")),
-  ("https://api.anthropic.com/v1", "anthropic/claude-haiku-5-5", os.environ.get("ANTHROPIC_API_KEY")),
+  ("https://openrouter.ai/api/v1", "nvidia/nemotron-3.5-lightning:free", os.environ.get("OPEN_ROUTER_KEY"))
 ]
 
 _clients = {}
