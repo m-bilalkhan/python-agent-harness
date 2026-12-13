@@ -13,6 +13,7 @@ async def run(message: str, system_prompt: str, registry: ToolRegistry, tracer: 
     try:
         context = Context(system_prompt, message)
         for turn in range(max_turns):
+            print(f"[loop] turn {turn+1}/{max_turns}")
             if cancel_event and cancel_event.is_set():
                 stop_reason = "cancelled"
                 return "Execution cancelled by user."
@@ -23,17 +24,6 @@ async def run(message: str, system_prompt: str, registry: ToolRegistry, tracer: 
                 tracer.context_trim(step=turn, **trim)
             start = time.perf_counter()
             try:
-                api_tools = registry.to_api_format(allowed_tools)
-                print("Number of tools:", len(api_tools))
-
-                for tool in api_tools:
-                    print(
-                        f"Tool: {tool['name']}, "
-                        f"Description length: {len(tool.get('description', ''))}"
-                    )                
-
-                print("Messages:", len(messages))
-                print("System prompt length:", len(system_prompt))
                 response, fallbacks = await llm_gateway.llm_call(messages=messages, system_message=system_prompt, tools=registry.to_api_format(allowed_tools))
             except Exception as e:
                 tracer.model_call(step=turn, tokens_in=0, tokens_out=0,duration_ms=elapsed_ms(start), decision="error", error=f"{type(e).__name__}: {e}")

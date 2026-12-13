@@ -1,8 +1,8 @@
 import json
 
 MAX_RESULT_CHARS = 10000
-TOKEN_BUDGET = 7000
-KEEP_RECENT_RESULTS = 3
+TOKEN_BUDGET = 20000
+KEEP_RECENT_RESULTS = 5
 CLEARED = "[older tool result removed to save space]"
 
 
